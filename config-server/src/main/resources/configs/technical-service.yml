@@ -1,0 +1,11 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:h2:file:${CHAMADOS_DATA_DIR:./data}/technical
+    username: sa
+    password: ""
+  kafka:
+    consumer:
+      group-id: technical-service

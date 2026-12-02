@@ -1,0 +1,11 @@
+server:
+  port: 8082
+
+spring:
+  datasource:
+    url: jdbc:h2:file:${CHAMADOS_DATA_DIR:./data}/financial
+    username: sa
+    password: ""
+  kafka:
+    consumer:
+      group-id: financial-service
