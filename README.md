@@ -114,3 +114,36 @@ Invoke-RestMethod "$triagem/$($chamadoFinanceiro.id)/historico"
 | 8082 | GET, PUT | `/api/chamados/financeiro/{id}` |
 
 Para encerrar a demonstração, interrompa os processos Java com `Ctrl+C` e rode `docker compose down`. Os bancos H2 e o volume do Kafka são preservados.
+
+## Evidências de execução
+
+Resultados observados durante a demonstração com Kafka no Docker Compose e os quatro serviços executados pelo Java.
+
+| Verificação | Resultado observado |
+| --- | --- |
+| Compilação com `.\mvnw.cmd verify` | `BUILD SUCCESS` nos quatro módulos |
+| Kafka no Docker Compose | Contêiner `healthy`. Os tópicos `chamado-tecnico` e `chamado-financeiro` receberam apenas `id`, `nomeCliente` e `descricao`. |
+| Config Server | `200 OK` para os três clientes, com portas 8080, 8081 e 8082 e configurações próprias de H2. |
+| Abertura e encaminhamento | A triagem retornou `201 Created` para os dois chamados. Cada setor recebeu o ID da triagem e gravou os campos específicos inicialmente nulos. |
+| Atualização | Os dois `PUT` retornaram `200 OK`. O chamado técnico registrou fibra e 85,5 Mbps informados. O financeiro registrou a fatura `F-2026-001` de R$ 119,90, paga via PIX. |
+| Consulta final | A triagem retornou ambos os chamados como `ABERTO`, com `ABERTURA` e `ATUALIZACAO` em cada histórico. |
+
+Resposta de `GET /api/chamados/8301505a-2dbd-44ee-8728-068e948ea023/historico`.
+
+```json
+[
+  { "tipo": "ABERTURA", "dataHora": "2026-12-02T00:27:13.685006Z", "categoria": "TECNICO" },
+  { "tipo": "ATUALIZACAO", "dataHora": "2026-12-02T00:27:34.918298Z", "categoria": "TECNICO" }
+]
+```
+
+Resposta de `GET /api/chamados/51f9d8fa-f227-46e8-95b8-4a9a084c5a17/historico`.
+
+```json
+[
+  { "tipo": "ABERTURA", "dataHora": "2026-12-02T00:27:13.774032Z", "categoria": "FINANCEIRO" },
+  { "tipo": "ATUALIZACAO", "dataHora": "2026-12-02T00:27:45.747725Z", "categoria": "FINANCEIRO" }
+]
+```
+
+Em um teste separado com uma distribuição local do Apache Kafka, uma abertura e uma atualização foram gravadas no H2 durante a interrupção do broker. Os registros sobreviveram à reinicialização da triagem e do financeiro. Quando o Kafka voltou, a abertura chegou ao setor técnico e a atualização apareceu uma vez no histórico. A reentrega deliberada de mensagens também preservou o atendimento existente e evitou duplicatas no histórico.
